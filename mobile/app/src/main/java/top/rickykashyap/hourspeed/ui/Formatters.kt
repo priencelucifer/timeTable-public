@@ -1,11 +1,11 @@
-package top.rickykashyap.timetable.ui
+package top.rickykashyap.hourspeed.ui
 
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
-import top.rickykashyap.timetable.data.TimeEntry
+import top.rickykashyap.hourspeed.data.TimeEntry
 
 fun formatDuration(seconds: Long, clock: Boolean = false): String {
     val safeSeconds = seconds.coerceAtLeast(0)

@@ -1,4 +1,4 @@
-package top.rickykashyap.timetable.data
+package top.rickykashyap.hourspeed.data
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -8,7 +8,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
-import top.rickykashyap.timetable.BuildConfig
+import top.rickykashyap.hourspeed.BuildConfig
 
 class ApiException(
     val status: Int,
@@ -34,7 +34,7 @@ class ApiClient(
             throw ApiException(
                 0,
                 "API_NOT_CONFIGURED",
-                "Set TIMETABLE_API_BASE_URL in your Gradle properties before using the app.",
+                "Set HOURSPEED_API_BASE_URL in your Gradle properties before using the app.",
             )
         }
         return configuredBaseUrl + path
@@ -76,6 +76,8 @@ class ApiClient(
     suspend fun me(): User = get<ApiEnvelope<MeData>>("/auth/me").data.user
 
     suspend fun logout() = requestNoContent("/auth/logout", "POST")
+
+    suspend fun deleteAccount() = requestNoContent("/auth/account", "DELETE")
 
     suspend fun activities(includeArchived: Boolean = false): List<Activity> =
         get<ApiEnvelope<ActivitiesData>>(
@@ -132,7 +134,7 @@ class ApiClient(
         val builder = Request.Builder()
             .url(endpoint(path))
             .header("Accept", "application/json")
-            .header("User-Agent", "TimeTable-Android/${BuildConfig.VERSION_NAME}")
+            .header("User-Agent", "HourSpeed-Android/${BuildConfig.VERSION_NAME}")
 
         if (authenticated) {
             tokenProvider()?.let { builder.header("Authorization", "Bearer $it") }
@@ -166,7 +168,7 @@ class ApiClient(
         val builder = Request.Builder()
             .url(endpoint(path))
             .header("Accept", "application/json")
-            .header("User-Agent", "TimeTable-Android/${BuildConfig.VERSION_NAME}")
+            .header("User-Agent", "HourSpeed-Android/${BuildConfig.VERSION_NAME}")
         if (token != null) builder.header("Authorization", "Bearer $token")
         if (method == "DELETE") builder.delete() else builder.post(ByteArray(0).toRequestBody(null))
 

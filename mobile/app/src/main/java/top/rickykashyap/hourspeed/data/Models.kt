@@ -1,4 +1,4 @@
-package top.rickykashyap.timetable.data
+package top.rickykashyap.hourspeed.data
 
 import kotlinx.serialization.Serializable
 

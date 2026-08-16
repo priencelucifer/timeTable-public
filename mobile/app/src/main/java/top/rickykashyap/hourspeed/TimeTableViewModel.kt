@@ -1,4 +1,4 @@
-package top.rickykashyap.timetable
+package top.rickykashyap.hourspeed
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
@@ -14,16 +14,16 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import top.rickykashyap.timetable.data.Activity
-import top.rickykashyap.timetable.data.ActivityInput
-import top.rickykashyap.timetable.data.ApiClient
-import top.rickykashyap.timetable.data.ApiException
-import top.rickykashyap.timetable.data.Dashboard
-import top.rickykashyap.timetable.data.SecureTokenStore
-import top.rickykashyap.timetable.data.SessionInput
-import top.rickykashyap.timetable.data.SessionPatchInput
-import top.rickykashyap.timetable.data.TimeEntry
-import top.rickykashyap.timetable.data.User
+import top.rickykashyap.hourspeed.data.Activity
+import top.rickykashyap.hourspeed.data.ActivityInput
+import top.rickykashyap.hourspeed.data.ApiClient
+import top.rickykashyap.hourspeed.data.ApiException
+import top.rickykashyap.hourspeed.data.Dashboard
+import top.rickykashyap.hourspeed.data.SecureTokenStore
+import top.rickykashyap.hourspeed.data.SessionInput
+import top.rickykashyap.hourspeed.data.SessionPatchInput
+import top.rickykashyap.hourspeed.data.TimeEntry
+import top.rickykashyap.hourspeed.data.User
 
 enum class AppTab { TODAY, INSIGHTS, ACTIVITIES, HISTORY, ACCOUNT }
 
@@ -87,6 +87,13 @@ class TimeTableViewModel(application: Application) : AndroidViewModel(applicatio
     fun logout() = runAction {
         runCatching { api.logout() }
         clearLocalSession()
+        _state.update { AppState(loading = false, darkMode = it.darkMode) }
+    }
+
+    fun deleteAccount() = runAction {
+        api.deleteAccount()
+        token = null
+        tokenStore.clear()
         _state.update { AppState(loading = false, darkMode = it.darkMode) }
     }
 
@@ -179,7 +186,7 @@ class TimeTableViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
-    private suspend fun acceptAuth(result: top.rickykashyap.timetable.data.AuthResult) {
+    private suspend fun acceptAuth(result: top.rickykashyap.hourspeed.data.AuthResult) {
         token = result.accessToken
         tokenStore.save(result.accessToken)
         _state.update { it.copy(user = result.user, error = null) }

@@ -7,30 +7,30 @@ plugins {
 fun String.asBuildConfigString(): String =
     "\"${replace("\\", "\\\\").replace("\"", "\\\"")}\""
 
-val timeTableApiBaseUrl = providers.gradleProperty("TIMETABLE_API_BASE_URL").orElse("").get()
-val timeTableGoogleWebClientId = providers.gradleProperty("TIMETABLE_GOOGLE_WEB_CLIENT_ID").orElse("").get()
+val hourSpeedApiBaseUrl = providers.gradleProperty("HOURSPEED_API_BASE_URL").orElse("").get()
+val hourSpeedGoogleWebClientId = providers.gradleProperty("HOURSPEED_GOOGLE_WEB_CLIENT_ID").orElse("").get()
 
 android {
-    namespace = "top.rickykashyap.timetable"
+    namespace = "top.rickykashyap.hourspeed"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "top.rickykashyap.timetable"
+        applicationId = "top.rickykashyap.hourspeed"
         minSdk = 26
         targetSdk = 36
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField(
             "String",
             "API_BASE_URL",
-            timeTableApiBaseUrl.asBuildConfigString(),
+            hourSpeedApiBaseUrl.asBuildConfigString(),
         )
         buildConfigField(
             "String",
             "GOOGLE_WEB_CLIENT_ID",
-            timeTableGoogleWebClientId.asBuildConfigString(),
+            hourSpeedGoogleWebClientId.asBuildConfigString(),
         )
     }
 

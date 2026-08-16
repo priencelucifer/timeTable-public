@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "TimeTableMobile"
+rootProject.name = "HourSpeedMobile"
 include(":app")

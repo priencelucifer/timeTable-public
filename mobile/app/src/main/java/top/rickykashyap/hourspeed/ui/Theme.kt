@@ -1,4 +1,4 @@
-package top.rickykashyap.timetable.ui
+package top.rickykashyap.hourspeed.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme

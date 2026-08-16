@@ -1,4 +1,4 @@
-package top.rickykashyap.timetable.auth
+package top.rickykashyap.hourspeed.auth
 
 import android.app.Activity
 import androidx.credentials.ClearCredentialStateRequest
@@ -7,7 +7,7 @@ import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
-import top.rickykashyap.timetable.BuildConfig
+import top.rickykashyap.hourspeed.BuildConfig
 
 class GoogleAuthManager(activity: Activity) {
     private val credentialManager = CredentialManager.create(activity)
@@ -15,7 +15,7 @@ class GoogleAuthManager(activity: Activity) {
 
     suspend fun signIn(): String {
         check(BuildConfig.GOOGLE_WEB_CLIENT_ID.isNotBlank()) {
-            "Set TIMETABLE_GOOGLE_WEB_CLIENT_ID in your Gradle properties before using Google sign-in."
+            "Set HOURSPEED_GOOGLE_WEB_CLIENT_ID in your Gradle properties before using Google sign-in."
         }
         val googleOption = GetSignInWithGoogleOption.Builder(BuildConfig.GOOGLE_WEB_CLIENT_ID)
             .build()

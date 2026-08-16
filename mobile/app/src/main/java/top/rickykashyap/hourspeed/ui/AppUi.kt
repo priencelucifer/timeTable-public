@@ -1,4 +1,4 @@
-package top.rickykashyap.timetable.ui
+package top.rickykashyap.hourspeed.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -66,10 +66,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
-import top.rickykashyap.timetable.AppState
-import top.rickykashyap.timetable.AppTab
-import top.rickykashyap.timetable.TimeTableViewModel
-import top.rickykashyap.timetable.auth.GoogleAuthManager
+import top.rickykashyap.hourspeed.AppState
+import top.rickykashyap.hourspeed.AppTab
+import top.rickykashyap.hourspeed.TimeTableViewModel
+import top.rickykashyap.hourspeed.auth.GoogleAuthManager
 
 @Composable
 fun TimeTableApp(viewModel: TimeTableViewModel, googleAuthManager: GoogleAuthManager) {
@@ -120,7 +120,7 @@ private fun AuthScreen(
         }
         Spacer(Modifier.height(20.dp))
         Text(
-            text = "TimeTable",
+            text = "HourSpeed",
             modifier = Modifier.fillMaxWidth(),
             textAlign = TextAlign.Center,
             style = MaterialTheme.typography.headlineLarge,
@@ -172,7 +172,7 @@ private fun AuthScreen(
                     leadingIcon = { Icon(Icons.Default.Lock, null) },
                     visualTransformation = PasswordVisualTransformation(),
                     singleLine = true,
-                    supportingText = if (registering) ({ Text("Use at least 8 characters") }) else null,
+                    supportingText = if (registering) ({ Text("Use at least 10 characters") }) else null,
                 )
                 state.error?.let {
                     Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -181,7 +181,7 @@ private fun AuthScreen(
                     onClick = {
                         when {
                             !email.contains('@') -> viewModel.reportError("Enter a valid email address.")
-                            password.length < 8 -> viewModel.reportError("Password must be at least 8 characters.")
+                            password.length < 10 -> viewModel.reportError("Password must be at least 10 characters.")
                             registering && name.isBlank() -> viewModel.reportError("Enter your name.")
                             registering -> viewModel.register(email, password, name)
                             else -> viewModel.login(email, password)

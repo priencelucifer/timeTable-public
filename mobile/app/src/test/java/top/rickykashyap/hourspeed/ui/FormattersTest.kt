@@ -1,9 +1,9 @@
-package top.rickykashyap.timetable.ui
+package top.rickykashyap.hourspeed.ui
 
 import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import top.rickykashyap.timetable.data.TimeEntry
+import top.rickykashyap.hourspeed.data.TimeEntry
 
 class FormattersTest {
     @Test

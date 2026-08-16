@@ -1,4 +1,4 @@
-package top.rickykashyap.timetable.ui
+package top.rickykashyap.hourspeed.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -69,13 +69,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import java.time.Instant
 import kotlinx.coroutines.delay
-import top.rickykashyap.timetable.AppState
-import top.rickykashyap.timetable.BuildConfig
-import top.rickykashyap.timetable.TimeTableViewModel
-import top.rickykashyap.timetable.data.Activity
-import top.rickykashyap.timetable.data.ActivityInput
-import top.rickykashyap.timetable.data.Comparison
-import top.rickykashyap.timetable.data.TimeEntry
+import top.rickykashyap.hourspeed.AppState
+import top.rickykashyap.hourspeed.BuildConfig
+import top.rickykashyap.hourspeed.TimeTableViewModel
+import top.rickykashyap.hourspeed.data.Activity
+import top.rickykashyap.hourspeed.data.ActivityInput
+import top.rickykashyap.hourspeed.data.Comparison
+import top.rickykashyap.hourspeed.data.TimeEntry
 
 @Composable
 fun TodayScreen(state: AppState, viewModel: TimeTableViewModel) {
@@ -455,7 +455,7 @@ fun HistoryScreen(state: AppState, viewModel: TimeTableViewModel) {
 
 @Composable
 fun AccountScreen(state: AppState, viewModel: TimeTableViewModel, onLogout: () -> Unit) {
-    val apiConfigured = BuildConfig.API_BASE_URL.isNotBlank()
+    var showDeleteConfirmation by remember { mutableStateOf(false) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 20.dp, top = 24.dp, end = 20.dp, bottom = 96.dp),
@@ -470,7 +470,7 @@ fun AccountScreen(state: AppState, viewModel: TimeTableViewModel, onLogout: () -
                     }
                     Spacer(Modifier.width(14.dp))
                     Column {
-                        Text(state.user?.displayName ?: "TimeTable user", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text(state.user?.displayName ?: "HourSpeed user", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         Text(state.user?.email ?: "", color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(state.user?.timezone ?: "", style = MaterialTheme.typography.bodySmall)
                     }
@@ -494,19 +494,9 @@ fun AccountScreen(state: AppState, viewModel: TimeTableViewModel, onLogout: () -
             OutlinedCard {
                 Column(Modifier.fillMaxWidth().padding(16.dp)) {
                     Text("Cloud connection", fontWeight = FontWeight.SemiBold)
-                    Text(
-                        if (apiConfigured) "Configured" else "Not configured",
-                        color = if (apiConfigured) Color(0xFF2E8B57) else MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.labelLarge,
-                    )
+                    Text("Connected", color = Color(0xFF2E8B57), style = MaterialTheme.typography.labelLarge)
                     Spacer(Modifier.height(4.dp))
-                    Text(
-                        BuildConfig.API_BASE_URL.ifBlank {
-                            "Set TIMETABLE_API_BASE_URL in your Gradle properties."
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Text(BuildConfig.API_BASE_URL, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(12.dp))
                     OutlinedButton(onClick = viewModel::refresh) {
                         Icon(Icons.Default.Refresh, null)
@@ -519,6 +509,45 @@ fun AccountScreen(state: AppState, viewModel: TimeTableViewModel, onLogout: () -
         item {
             OutlinedButton(onClick = onLogout, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Sign out") }
         }
+        item {
+            OutlinedCard {
+                Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                    Text("Delete account", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.error)
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "Permanently remove your profile, activities, sessions, and lifetime totals.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    OutlinedButton(onClick = { showDeleteConfirmation = true }) {
+                        Icon(Icons.Default.Delete, null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Delete my account", color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            }
+        }
+    }
+    if (showDeleteConfirmation) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirmation = false },
+            title = { Text("Delete your HourSpeed account?") },
+            text = {
+                Text("This permanently deletes your account and all tracked data. This action cannot be undone.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDeleteConfirmation = false
+                        viewModel.deleteAccount()
+                    },
+                ) { Text("Delete permanently", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirmation = false }) { Text("Cancel") }
+            },
+        )
     }
 }
 

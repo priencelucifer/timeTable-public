@@ -117,6 +117,9 @@ export const api = {
   logout() {
     return request<void>("/auth/logout", { method: "POST" });
   },
+  deleteAccount() {
+    return request<void>("/auth/account", { method: "DELETE" });
+  },
   activities(includeArchived = false) {
     return request<{ activities: Activity[] }>(
       `/activities${includeArchived ? "?includeArchived=true" : ""}`,
