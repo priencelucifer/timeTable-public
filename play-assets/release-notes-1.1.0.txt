@@ -1,0 +1,3 @@
+Google sign-in is now more reliable and shows useful error messages when setup on a device needs attention.
+
+You can now choose manual session duration with hours and minutes scroll wheels, delete activities with a confirmation and restore them later, and receive a reminder every 30 minutes while a timer is still running.

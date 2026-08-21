@@ -6,9 +6,11 @@ Compose. It connects to a compatible API supplied by the developer.
 ## Included
 
 - Email registration and login
-- Google sign-in through Android Credential Manager
+- Google sign-in through Android Credential Manager, with an all-account fallback and actionable errors
 - Encrypted bearer-token storage backed by Android Keystore
 - Dashboard, live timer, analytics, activity management, and manual sessions
+- Recoverable activity deletion and scroll-wheel duration selection
+- 30-minute running-session reminders (with Android 13+ notification permission)
 - Account controls, manual sync, sign-out, and light/dark appearance
 - Permanent account deletion from the Account screen
 

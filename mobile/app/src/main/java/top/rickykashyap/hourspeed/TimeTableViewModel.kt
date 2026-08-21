@@ -24,6 +24,7 @@ import top.rickykashyap.hourspeed.data.SessionInput
 import top.rickykashyap.hourspeed.data.SessionPatchInput
 import top.rickykashyap.hourspeed.data.TimeEntry
 import top.rickykashyap.hourspeed.data.User
+import top.rickykashyap.hourspeed.notifications.SessionReminderScheduler
 
 enum class AppTab { TODAY, INSIGHTS, ACTIVITIES, HISTORY, ACCOUNT }
 
@@ -44,6 +45,7 @@ class TimeTableViewModel(application: Application) : AndroidViewModel(applicatio
     private val tokenStore = SecureTokenStore(application)
     private var token: String? = tokenStore.load()
     private val preferences = application.getSharedPreferences("settings", 0)
+    private val reminderScheduler = SessionReminderScheduler(application)
     private val api = ApiClient(
         tokenProvider = { token },
         onUnauthorized = { clearLocalSession() },
@@ -86,12 +88,14 @@ class TimeTableViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun logout() = runAction {
         runCatching { api.logout() }
+        reminderScheduler.cancel()
         clearLocalSession()
         _state.update { AppState(loading = false, darkMode = it.darkMode) }
     }
 
     fun deleteAccount() = runAction {
         api.deleteAccount()
+        reminderScheduler.cancel()
         token = null
         tokenStore.clear()
         _state.update { AppState(loading = false, darkMode = it.darkMode) }
@@ -107,7 +111,7 @@ class TimeTableViewModel(application: Application) : AndroidViewModel(applicatio
         refreshAll()
     }
 
-    fun archiveActivity(id: String) = runAction("Activity archived") {
+    fun archiveActivity(id: String) = runAction("Activity deleted. You can restore it below.") {
         api.archiveActivity(id)
         refreshAll()
     }
@@ -208,6 +212,7 @@ class TimeTableViewModel(application: Application) : AndroidViewModel(applicatio
                 loading = false,
             )
         }
+        reminderScheduler.sync(dashboard.timer)
     }
 
     private suspend fun refreshDashboardAndSessions() = coroutineScope {
@@ -221,6 +226,7 @@ class TimeTableViewModel(application: Application) : AndroidViewModel(applicatio
                 sessions = sessions,
             )
         }
+        reminderScheduler.sync(dashboard.timer)
     }
 
     private fun runAction(
@@ -242,6 +248,7 @@ class TimeTableViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     private fun clearLocalSession() {
+        reminderScheduler.cancel()
         token = null
         tokenStore.clear()
         _state.update {

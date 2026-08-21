@@ -7,9 +7,10 @@ Android client, and shareable Google Play listing assets.
 ## Features
 
 - Email and Google sign-in
-- Activity creation, editing, archiving, and restoration
+- Activity creation, editing, recoverable deletion, and restoration
 - Start, pause, resume, and stop timers
-- Manual time entries
+- Manual time entries with scroll-wheel duration selection
+- 30-minute reminders while a timer remains active
 - Daily, weekly, monthly, and lifetime analytics
 - Responsive web interface
 - Native Android interface built with Jetpack Compose

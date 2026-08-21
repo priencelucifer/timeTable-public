@@ -1,5 +1,10 @@
 package top.rickykashyap.hourspeed.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -60,20 +65,41 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.core.content.ContextCompat
 import kotlinx.coroutines.launch
 import top.rickykashyap.hourspeed.AppState
 import top.rickykashyap.hourspeed.AppTab
 import top.rickykashyap.hourspeed.TimeTableViewModel
 import top.rickykashyap.hourspeed.auth.GoogleAuthManager
+import top.rickykashyap.hourspeed.auth.GoogleSignInException
 
 @Composable
 fun TimeTableApp(viewModel: TimeTableViewModel, googleAuthManager: GoogleAuthManager) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val notificationPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) {}
+    LaunchedEffect(state.user?.id, state.dashboard?.timer?.status) {
+        val running = state.user != null && state.dashboard?.timer?.status == "running"
+        val settings = context.getSharedPreferences("settings", 0)
+        if (
+            running &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+                PackageManager.PERMISSION_GRANTED &&
+            !settings.getBoolean("notification_permission_prompted", false)
+        ) {
+            settings.edit().putBoolean("notification_permission_prompted", true).apply()
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
     TimeTableTheme(darkTheme = state.darkMode) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             when {
@@ -204,8 +230,10 @@ private fun AuthScreen(
                         scope.launch {
                             try {
                                 viewModel.google(googleAuthManager.signIn())
+                            } catch (error: GoogleSignInException) {
+                                viewModel.reportError(error.userMessage)
                             } catch (_: Exception) {
-                                viewModel.reportError("Google sign-in was not completed. Please try again.")
+                                viewModel.reportError("Google sign-in failed. Please try again.")
                             } finally {
                                 googleBusy = false
                             }
