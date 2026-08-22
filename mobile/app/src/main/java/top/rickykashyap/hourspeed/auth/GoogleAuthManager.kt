@@ -1,6 +1,7 @@
 package top.rickykashyap.hourspeed.auth
 
 import android.app.Activity
+import android.util.Log
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
@@ -27,19 +28,15 @@ class GoogleAuthManager(activity: Activity) {
     suspend fun signIn(): String {
         val response = try {
             requestGoogleButtonCredential()
-        } catch (error: NoCredentialException) {
-            // Some devices do not expose an account through the button option even though
-            // Google Play services can still provide one through the standard ID option.
-            requestAnyGoogleAccountCredential()
         } catch (error: GetCredentialCancellationException) {
             throw GoogleSignInException("Google sign-in was cancelled.", error)
-        } catch (error: GetCredentialProviderConfigurationException) {
-            throw GoogleSignInException(
-                "Google sign-in is unavailable on this device. Update Google Play services and try again.",
-                error,
-            )
         } catch (error: GetCredentialException) {
-            throw GoogleSignInException("Google could not complete sign-in. Please try again.", error)
+            // The explicit Sign in with Google option is not available on every Google Play
+            // services / Android combination. Those devices can report NoCredential,
+            // Unknown, Unsupported, Interrupted, or a provider-specific exception for the
+            // same recoverable condition, so retry with the standard account picker.
+            Log.w(TAG, "Google button credential failed; retrying with account picker", error)
+            requestAnyGoogleAccountCredential()
         }
         return parseIdToken(response)
     }
@@ -76,7 +73,11 @@ class GoogleAuthManager(activity: Activity) {
                 error,
             )
         } catch (error: GetCredentialException) {
-            throw GoogleSignInException("Google could not complete sign-in. Please try again.", error)
+            Log.e(TAG, "Google account picker failed (${error.type})", error)
+            throw GoogleSignInException(
+                "Google could not complete sign-in (${errorCode(error)}). Check your internet connection and Google Play services, then try again.",
+                error,
+            )
         }
     }
 
@@ -97,5 +98,15 @@ class GoogleAuthManager(activity: Activity) {
 
     suspend fun clear() {
         credentialManager.clearCredentialState(ClearCredentialStateRequest())
+    }
+
+    private fun errorCode(error: GetCredentialException): String = when (error) {
+        is GetCredentialProviderConfigurationException -> "provider"
+        is NoCredentialException -> "no-account"
+        else -> error.type.substringAfterLast('.').take(32).ifBlank { "unknown" }
+    }
+
+    private companion object {
+        const val TAG = "HourSpeedGoogleAuth"
     }
 }
