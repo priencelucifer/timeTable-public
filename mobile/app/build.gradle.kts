@@ -7,30 +7,30 @@ plugins {
 fun String.asBuildConfigString(): String =
     "\"${replace("\\", "\\\\").replace("\"", "\\\"")}\""
 
-val timeTableApiBaseUrl = providers.gradleProperty("TIMETABLE_API_BASE_URL").orElse("").get()
-val timeTableGoogleWebClientId = providers.gradleProperty("TIMETABLE_GOOGLE_WEB_CLIENT_ID").orElse("").get()
+val hourSpeedApiBaseUrl = providers.gradleProperty("HOURSPEED_API_BASE_URL").orElse("").get()
+val hourSpeedGoogleWebClientId = providers.gradleProperty("HOURSPEED_GOOGLE_WEB_CLIENT_ID").orElse("").get()
 
 android {
-    namespace = "top.rickykashyap.timetable"
+    namespace = "top.rickykashyap.hourspeed"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "top.rickykashyap.timetable"
+        applicationId = "top.rickykashyap.hourspeed"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 4
+        versionName = "1.1.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField(
             "String",
             "API_BASE_URL",
-            timeTableApiBaseUrl.asBuildConfigString(),
+            hourSpeedApiBaseUrl.asBuildConfigString(),
         )
         buildConfigField(
             "String",
             "GOOGLE_WEB_CLIENT_ID",
-            timeTableGoogleWebClientId.asBuildConfigString(),
+            hourSpeedGoogleWebClientId.asBuildConfigString(),
         )
     }
 
@@ -74,10 +74,9 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.10.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.10.0")
     implementation("androidx.navigation:navigation-compose:2.9.8")
+    implementation("androidx.work:work-runtime-ktx:2.11.2")
 
-    implementation("androidx.credentials:credentials:1.6.0")
-    implementation("androidx.credentials:credentials-play-services-auth:1.6.0")
-    implementation("com.google.android.libraries.identity.googleid:googleid:1.2.0")
+    implementation("com.google.android.gms:play-services-auth:21.6.0")
 
     implementation("com.squareup.okhttp3:okhttp:5.4.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")

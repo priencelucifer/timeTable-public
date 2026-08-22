@@ -137,7 +137,7 @@ function localInputValue(date: Date): string {
 
 function LoadingScreen() {
   return (
-    <main className="loading-screen" aria-label="Loading TimeTable">
+    <main className="loading-screen" aria-label="Loading HourSpeed">
       <span className="brand-mark"><Timer aria-hidden="true" /></span>
       <p>Making your time visible…</p>
     </main>
@@ -261,7 +261,7 @@ function AuthScreen({ onAuthenticated }: { onAuthenticated: (result: AuthResult)
   return (
     <main className="auth-layout">
       <section className="auth-story" aria-labelledby="auth-story-title">
-        <div className="auth-brand"><span className="brand-mark"><Timer aria-hidden="true" /></span><span>TimeTable</span></div>
+        <div className="auth-brand"><span className="brand-mark"><Timer aria-hidden="true" /></span><span>HourSpeed</span></div>
         <div className="auth-story-copy">
           <span className="eyebrow"><Sparkles aria-hidden="true" /> Your effort adds up</span>
           <h1 id="auth-story-title">Make the time you invest in yourself visible.</h1>
@@ -276,10 +276,10 @@ function AuthScreen({ onAuthenticated }: { onAuthenticated: (result: AuthResult)
       </section>
 
       <section className="auth-panel" aria-labelledby="auth-title">
-        <div className="mobile-auth-brand"><span className="brand-mark"><Timer aria-hidden="true" /></span><span>TimeTable</span></div>
+        <div className="mobile-auth-brand"><span className="brand-mark"><Timer aria-hidden="true" /></span><span>HourSpeed</span></div>
         <div className="auth-card">
           <p className="auth-kicker">{mode === "login" ? "Welcome back" : "Start your lifetime total"}</p>
-          <h2 id="auth-title">{mode === "login" ? "Sign in to TimeTable" : "Create your account"}</h2>
+          <h2 id="auth-title">{mode === "login" ? "Sign in to HourSpeed" : "Create your account"}</h2>
           <p>{mode === "login" ? "Continue where you left off." : "Your first activity takes less than a minute."}</p>
 
           <GoogleButton label={mode === "login" ? "signin_with" : "signup_with"} onCredential={googleSignIn} disabled={busy} />
@@ -297,7 +297,7 @@ function AuthScreen({ onAuthenticated }: { onAuthenticated: (result: AuthResult)
           </form>
 
           <p className="auth-switch">
-            {mode === "login" ? "New to TimeTable?" : "Already have an account?"}{" "}
+            {mode === "login" ? "New to HourSpeed?" : "Already have an account?"}{" "}
             <button type="button" onClick={() => { setMode(mode === "login" ? "register" : "login"); setError(null); }}>
               {mode === "login" ? "Create one" : "Sign in"}
             </button>
@@ -565,6 +565,21 @@ function DashboardApp({ user, onSignedOut }: { user: User; onSignedOut: () => vo
     onSignedOut();
   };
 
+  const deleteAccount = async () => {
+    if (!window.confirm("Permanently delete your HourSpeed account and every tracked activity and session? This cannot be undone.")) return;
+    setWorking(true);
+    setError(null);
+    try {
+      await api.deleteAccount();
+      clearToken();
+      onSignedOut();
+    } catch (caught) {
+      handleFailure(caught);
+    } finally {
+      setWorking(false);
+    }
+  };
+
   const selectedSeries = useMemo(() => {
     if (!dashboard) return [];
     if (insightPeriod === "7d") return dashboard.last30Days.slice(-7);
@@ -582,7 +597,7 @@ function DashboardApp({ user, onSignedOut }: { user: User; onSignedOut: () => vo
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <div className="app-brand"><span className="brand-mark"><Timer aria-hidden="true" /></span><span>TimeTable</span></div>
+        <div className="app-brand"><span className="brand-mark"><Timer aria-hidden="true" /></span><span>HourSpeed</span></div>
         <nav aria-label="Primary navigation">
           {NAVIGATION.map((item) => {
             const Icon = item.icon;
@@ -669,7 +684,7 @@ function DashboardApp({ user, onSignedOut }: { user: User; onSignedOut: () => vo
         )}
 
         {view === "account" && (
-          <section className="page-content account-page"><div className="account-hero">{user.avatarUrl ? <img src={user.avatarUrl} alt="" referrerPolicy="no-referrer" /> : <span>{initials(user.displayName)}</span>}<div><h2>{user.displayName}</h2><p>{user.email}</p></div></div><section className="content-panel settings-panel"><header><div><h2>Profile and preferences</h2><p>Your reporting day follows your saved timezone.</p></div></header><div className="setting-row"><span className="setting-icon"><Clock3 aria-hidden="true" /></span><span><b>Timezone</b><small>{user.timezone}</small></span></div><div className="setting-row"><span className="setting-icon"><Moon aria-hidden="true" /></span><span><b>Appearance</b><small>{theme === "light" ? "Light theme" : "Dark theme"}</small></span><button className="secondary-action" type="button" onClick={() => setTheme(theme === "light" ? "dark" : "light")}>Switch</button></div><div className="setting-row"><span className="setting-icon"><LogOut aria-hidden="true" /></span><span><b>Sign out</b><small>Your tracked data stays safely in your account.</small></span><button className="secondary-action danger" type="button" onClick={() => void logout()}>Sign out</button></div></section></section>
+          <section className="page-content account-page"><div className="account-hero">{user.avatarUrl ? <img src={user.avatarUrl} alt="" referrerPolicy="no-referrer" /> : <span>{initials(user.displayName)}</span>}<div><h2>{user.displayName}</h2><p>{user.email}</p></div></div><section className="content-panel settings-panel"><header><div><h2>Profile and preferences</h2><p>Your reporting day follows your saved timezone.</p></div></header><div className="setting-row"><span className="setting-icon"><Clock3 aria-hidden="true" /></span><span><b>Timezone</b><small>{user.timezone}</small></span></div><div className="setting-row"><span className="setting-icon"><Moon aria-hidden="true" /></span><span><b>Appearance</b><small>{theme === "light" ? "Light theme" : "Dark theme"}</small></span><button className="secondary-action" type="button" onClick={() => setTheme(theme === "light" ? "dark" : "light")}>Switch</button></div><div className="setting-row"><span className="setting-icon"><LogOut aria-hidden="true" /></span><span><b>Sign out</b><small>Your tracked data stays safely in your account.</small></span><button className="secondary-action danger" type="button" onClick={() => void logout()}>Sign out</button></div><div className="setting-row"><span className="setting-icon"><Trash2 aria-hidden="true" /></span><span><b>Delete account</b><small>Permanently removes your profile, activities, sessions, and lifetime totals.</small></span><button className="secondary-action danger" type="button" disabled={working} onClick={() => void deleteAccount()}>Delete account</button></div></section></section>
         )}
 
         {timer && view !== "today" && <div className="mobile-live-strip"><span className="live-dot" /><span><b>{timer.activity?.name}</b><small>{formatClock(timerSeconds)}</small></span><button type="button" onClick={() => void runAction(() => timer.status === "running" ? api.pauseTimer(timer.id) : api.resumeTimer(timer.id))} aria-label={timer.status === "running" ? "Pause timer" : "Resume timer"}>{timer.status === "running" ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}</button></div>}

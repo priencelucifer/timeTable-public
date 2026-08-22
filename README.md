@@ -1,19 +1,21 @@
-# TimeTable clients
+# HourSpeed clients
 
-TimeTable helps people measure the time they invest in learning, fitness, work,
-and other activities. This public repository contains the React website client
-and native Android client with a shared feature set.
+HourSpeed makes the time you invest in learning, fitness, work, and personal
+goals visible. This public repository contains the React website client, native
+Android client, and shareable Google Play listing assets.
 
 ## Features
 
-- Email and Google sign-in UI
-- Activity creation, editing, archiving, and restoration
+- Email and Google sign-in
+- Activity creation, editing, recoverable deletion, and restoration
 - Start, pause, resume, and stop timers
-- Manual time entries
+- Manual time entries with scroll-wheel duration selection
+- 30-minute reminders while a timer remains active
 - Daily, weekly, monthly, and lifetime analytics
 - Responsive web interface
 - Native Android interface built with Jetpack Compose
 - Light and dark appearance
+- In-app account deletion
 
 ## Repository scope
 
@@ -45,8 +47,8 @@ Open the `mobile` folder in Android Studio, or build with JDK 17 and Android SDK
 36. Put your local settings in `%USERPROFILE%\.gradle\gradle.properties`:
 
 ```properties
-TIMETABLE_API_BASE_URL=https://your-api.example.com/api/v1
-TIMETABLE_GOOGLE_WEB_CLIENT_ID=your-google-web-client-id.apps.googleusercontent.com
+HOURSPEED_API_BASE_URL=https://your-api.example.com/api/v1
+HOURSPEED_GOOGLE_WEB_CLIENT_ID=your-google-web-client-id.apps.googleusercontent.com
 ```
 
 Then run:
@@ -56,5 +58,11 @@ Set-Location mobile
 .\gradlew.bat testDebugUnitTest lintDebug assembleDebug
 ```
 
-Google sign-in also requires an Android OAuth registration that matches your
-application ID and signing certificate.
+Google sign-in also requires an Android OAuth registration for package
+`top.rickykashyap.hourspeed` that matches your signing certificate.
+
+## Play Store assets
+
+The `play-assets` folder contains the listing copy, icon, feature graphic, and
+three phone screenshots used for the HourSpeed closed test. It does not contain
+an app bundle, signing key, OAuth credential, or deployment configuration.

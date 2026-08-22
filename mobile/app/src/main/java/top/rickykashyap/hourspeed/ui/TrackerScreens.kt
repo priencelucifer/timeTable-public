@@ -1,7 +1,8 @@
-package top.rickykashyap.timetable.ui
+package top.rickykashyap.hourspeed.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,11 +20,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -59,6 +60,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,13 +71,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import java.time.Instant
 import kotlinx.coroutines.delay
-import top.rickykashyap.timetable.AppState
-import top.rickykashyap.timetable.BuildConfig
-import top.rickykashyap.timetable.TimeTableViewModel
-import top.rickykashyap.timetable.data.Activity
-import top.rickykashyap.timetable.data.ActivityInput
-import top.rickykashyap.timetable.data.Comparison
-import top.rickykashyap.timetable.data.TimeEntry
+import kotlinx.coroutines.flow.distinctUntilChanged
+import top.rickykashyap.hourspeed.AppState
+import top.rickykashyap.hourspeed.BuildConfig
+import top.rickykashyap.hourspeed.TimeTableViewModel
+import top.rickykashyap.hourspeed.data.Activity
+import top.rickykashyap.hourspeed.data.ActivityInput
+import top.rickykashyap.hourspeed.data.Comparison
+import top.rickykashyap.hourspeed.data.TimeEntry
 
 @Composable
 fun TodayScreen(state: AppState, viewModel: TimeTableViewModel) {
@@ -336,6 +339,7 @@ private fun ComparisonCard(title: String, comparison: Comparison) {
 fun ActivitiesScreen(state: AppState, viewModel: TimeTableViewModel) {
     var editing by remember { mutableStateOf<Activity?>(null) }
     var creating by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf<Activity?>(null) }
     val active = state.activities.filter { it.archivedAt == null }
     val archived = state.activities.filter { it.archivedAt != null }
     Box(Modifier.fillMaxSize()) {
@@ -344,15 +348,15 @@ fun ActivitiesScreen(state: AppState, viewModel: TimeTableViewModel) {
             contentPadding = PaddingValues(start = 20.dp, top = 24.dp, end = 20.dp, bottom = 112.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item { ScreenHeader("ACTIVITIES", "What matters to you", "Add, edit, archive, and restore in seconds.", viewModel::refresh) }
+            item { ScreenHeader("ACTIVITIES", "What matters to you", "Add, edit, delete, and restore in seconds.", viewModel::refresh) }
             if (active.isEmpty()) item { EmptyCard("Build your list", "Add Japanese, Workout, a school subject, or any habit you want to invest time in.") }
             items(active, key = { it.id }) { activity ->
-                ActivityManageCard(activity, onEdit = { editing = activity }, onArchive = { viewModel.archiveActivity(activity.id) })
+                ActivityManageCard(activity, onEdit = { editing = activity }, onDelete = { deleting = activity })
             }
             if (archived.isNotEmpty()) {
                 item {
                     Spacer(Modifier.height(6.dp))
-                    Text("Archived", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text("Deleted activities", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 }
                 items(archived, key = { it.id }) { activity ->
                     OutlinedCard {
@@ -382,10 +386,28 @@ fun ActivitiesScreen(state: AppState, viewModel: TimeTableViewModel) {
             },
         )
     }
+    deleting?.let { activity ->
+        AlertDialog(
+            onDismissRequest = { deleting = null },
+            title = { Text("Delete ${activity.name}?") },
+            text = {
+                Text("It will disappear from your active list, but its time history stays safe and you can restore it later.")
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.archiveActivity(activity.id)
+                        deleting = null
+                    },
+                ) { Text("Delete") }
+            },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancel") } },
+        )
+    }
 }
 
 @Composable
-private fun ActivityManageCard(activity: Activity, onEdit: () -> Unit, onArchive: () -> Unit) {
+private fun ActivityManageCard(activity: Activity, onEdit: () -> Unit, onDelete: () -> Unit) {
     OutlinedCard {
         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             ActivityAvatar(activity.color, activity.icon)
@@ -399,7 +421,7 @@ private fun ActivityManageCard(activity: Activity, onEdit: () -> Unit, onArchive
                 )
             }
             IconButton(onClick = onEdit) { Icon(Icons.Default.Edit, "Edit") }
-            IconButton(onClick = onArchive) { Icon(Icons.Default.Archive, "Archive") }
+            IconButton(onClick = onDelete) { Icon(Icons.Default.Delete, "Delete") }
         }
     }
 }
@@ -455,7 +477,7 @@ fun HistoryScreen(state: AppState, viewModel: TimeTableViewModel) {
 
 @Composable
 fun AccountScreen(state: AppState, viewModel: TimeTableViewModel, onLogout: () -> Unit) {
-    val apiConfigured = BuildConfig.API_BASE_URL.isNotBlank()
+    var showDeleteConfirmation by remember { mutableStateOf(false) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 20.dp, top = 24.dp, end = 20.dp, bottom = 96.dp),
@@ -470,7 +492,7 @@ fun AccountScreen(state: AppState, viewModel: TimeTableViewModel, onLogout: () -
                     }
                     Spacer(Modifier.width(14.dp))
                     Column {
-                        Text(state.user?.displayName ?: "TimeTable user", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text(state.user?.displayName ?: "HourSpeed user", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         Text(state.user?.email ?: "", color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(state.user?.timezone ?: "", style = MaterialTheme.typography.bodySmall)
                     }
@@ -494,19 +516,9 @@ fun AccountScreen(state: AppState, viewModel: TimeTableViewModel, onLogout: () -
             OutlinedCard {
                 Column(Modifier.fillMaxWidth().padding(16.dp)) {
                     Text("Cloud connection", fontWeight = FontWeight.SemiBold)
-                    Text(
-                        if (apiConfigured) "Configured" else "Not configured",
-                        color = if (apiConfigured) Color(0xFF2E8B57) else MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.labelLarge,
-                    )
+                    Text("Connected", color = Color(0xFF2E8B57), style = MaterialTheme.typography.labelLarge)
                     Spacer(Modifier.height(4.dp))
-                    Text(
-                        BuildConfig.API_BASE_URL.ifBlank {
-                            "Set TIMETABLE_API_BASE_URL in your Gradle properties."
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Text(BuildConfig.API_BASE_URL, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(12.dp))
                     OutlinedButton(onClick = viewModel::refresh) {
                         Icon(Icons.Default.Refresh, null)
@@ -519,6 +531,45 @@ fun AccountScreen(state: AppState, viewModel: TimeTableViewModel, onLogout: () -
         item {
             OutlinedButton(onClick = onLogout, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Sign out") }
         }
+        item {
+            OutlinedCard {
+                Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                    Text("Delete account", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.error)
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "Permanently remove your profile, activities, sessions, and lifetime totals.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    OutlinedButton(onClick = { showDeleteConfirmation = true }) {
+                        Icon(Icons.Default.Delete, null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Delete my account", color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            }
+        }
+    }
+    if (showDeleteConfirmation) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirmation = false },
+            title = { Text("Delete your HourSpeed account?") },
+            text = {
+                Text("This permanently deletes your account and all tracked data. This action cannot be undone.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDeleteConfirmation = false
+                        viewModel.deleteAccount()
+                    },
+                ) { Text("Delete permanently", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirmation = false }) { Text("Cancel") }
+            },
+        )
     }
 }
 
@@ -653,7 +704,9 @@ private fun SessionDialog(
     onSave: (String, Int, String?) -> Unit,
 ) {
     var activityId by remember(session?.id, activities) { mutableStateOf(session?.activityId ?: activities.firstOrNull()?.id.orEmpty()) }
-    var minutes by remember(session?.id) { mutableStateOf(if (session == null) "30" else (session.durationSeconds / 60).coerceAtLeast(1).toString()) }
+    val initialMinutes = if (session == null) 30 else (session.durationSeconds / 60).coerceIn(1, 10_080).toInt()
+    var hours by remember(session?.id) { mutableStateOf(initialMinutes / 60) }
+    var minutes by remember(session?.id) { mutableStateOf(initialMinutes % 60) }
     var note by remember(session?.id) { mutableStateOf(session?.note ?: "") }
     var expanded by remember { mutableStateOf(false) }
     val selected = activities.find { it.id == activityId }
@@ -675,13 +728,26 @@ private fun SessionDialog(
                         }
                     }
                 }
-                OutlinedTextField(
-                    value = minutes,
-                    onValueChange = { minutes = it.filter(Char::isDigit) },
+                Text("Duration", style = MaterialTheme.typography.labelLarge)
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Minutes") },
-                    singleLine = true,
-                )
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    NumberWheel(
+                        values = (0..168).toList(),
+                        selected = hours,
+                        label = "hours",
+                        onSelected = { hours = it },
+                    )
+                    Spacer(Modifier.width(16.dp))
+                    NumberWheel(
+                        values = (0..59).toList(),
+                        selected = minutes,
+                        label = "min",
+                        onSelected = { minutes = it },
+                    )
+                }
                 OutlinedTextField(
                     value = note,
                     onValueChange = { if (it.length <= 1_000) note = it },
@@ -694,10 +760,75 @@ private fun SessionDialog(
         },
         confirmButton = {
             Button(
-                enabled = activityId.isNotBlank() && (minutes.toIntOrNull() ?: 0) in 1..10_080,
-                onClick = { onSave(activityId, requireNotNull(minutes.toIntOrNull()), note.trim().ifEmpty { null }) },
+                enabled = activityId.isNotBlank() && (hours * 60 + minutes) in 1..10_080,
+                onClick = { onSave(activityId, hours * 60 + minutes, note.trim().ifEmpty { null }) },
             ) { Text("Save") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
+}
+
+@Composable
+private fun NumberWheel(
+    values: List<Int>,
+    selected: Int,
+    label: String,
+    onSelected: (Int) -> Unit,
+) {
+    val itemHeight = 48.dp
+    val initialIndex = values.indexOf(selected).coerceAtLeast(0)
+    val state = rememberLazyListState(initialFirstVisibleItemIndex = initialIndex)
+    val flingBehavior = rememberSnapFlingBehavior(lazyListState = state)
+
+    LaunchedEffect(state, values) {
+        snapshotFlow {
+            val roundedIndex = state.firstVisibleItemIndex +
+                if (state.firstVisibleItemScrollOffset >= 24) 1 else 0
+            roundedIndex.coerceIn(values.indices)
+        }
+            .distinctUntilChanged()
+            .collect { onSelected(values[it]) }
+    }
+
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            modifier = Modifier
+                .width(92.dp)
+                .height(itemHeight * 3),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(itemHeight)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+            )
+            LazyColumn(
+                state = state,
+                flingBehavior = flingBehavior,
+                contentPadding = PaddingValues(vertical = itemHeight),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                items(values.size) { index ->
+                    Box(
+                        modifier = Modifier.fillMaxWidth().height(itemHeight),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = values[index].toString().padStart(2, '0'),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = if (values[index] == selected) FontWeight.Bold else FontWeight.Normal,
+                            color = if (values[index] == selected) {
+                                MaterialTheme.colorScheme.onPrimaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        )
+                    }
+                }
+            }
+        }
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 }

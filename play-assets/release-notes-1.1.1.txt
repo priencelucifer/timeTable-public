@@ -1,0 +1,3 @@
+Google sign-in now falls back to the standard Google account picker across more Android and Google Play services versions.
+
+Sign-in errors now include a short support code so device-specific issues can be diagnosed quickly.

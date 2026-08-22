@@ -1,12 +1,12 @@
-package top.rickykashyap.timetable
+package top.rickykashyap.hourspeed
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import top.rickykashyap.timetable.auth.GoogleAuthManager
-import top.rickykashyap.timetable.ui.TimeTableApp
+import top.rickykashyap.hourspeed.auth.GoogleAuthManager
+import top.rickykashyap.hourspeed.ui.TimeTableApp
 
 class MainActivity : ComponentActivity() {
     private val viewModel: TimeTableViewModel by viewModels()

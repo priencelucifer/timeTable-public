@@ -1,4 +1,4 @@
-package top.rickykashyap.timetable
+package top.rickykashyap.hourspeed
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
@@ -14,16 +14,17 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import top.rickykashyap.timetable.data.Activity
-import top.rickykashyap.timetable.data.ActivityInput
-import top.rickykashyap.timetable.data.ApiClient
-import top.rickykashyap.timetable.data.ApiException
-import top.rickykashyap.timetable.data.Dashboard
-import top.rickykashyap.timetable.data.SecureTokenStore
-import top.rickykashyap.timetable.data.SessionInput
-import top.rickykashyap.timetable.data.SessionPatchInput
-import top.rickykashyap.timetable.data.TimeEntry
-import top.rickykashyap.timetable.data.User
+import top.rickykashyap.hourspeed.data.Activity
+import top.rickykashyap.hourspeed.data.ActivityInput
+import top.rickykashyap.hourspeed.data.ApiClient
+import top.rickykashyap.hourspeed.data.ApiException
+import top.rickykashyap.hourspeed.data.Dashboard
+import top.rickykashyap.hourspeed.data.SecureTokenStore
+import top.rickykashyap.hourspeed.data.SessionInput
+import top.rickykashyap.hourspeed.data.SessionPatchInput
+import top.rickykashyap.hourspeed.data.TimeEntry
+import top.rickykashyap.hourspeed.data.User
+import top.rickykashyap.hourspeed.notifications.SessionReminderScheduler
 
 enum class AppTab { TODAY, INSIGHTS, ACTIVITIES, HISTORY, ACCOUNT }
 
@@ -44,6 +45,7 @@ class TimeTableViewModel(application: Application) : AndroidViewModel(applicatio
     private val tokenStore = SecureTokenStore(application)
     private var token: String? = tokenStore.load()
     private val preferences = application.getSharedPreferences("settings", 0)
+    private val reminderScheduler = SessionReminderScheduler(application)
     private val api = ApiClient(
         tokenProvider = { token },
         onUnauthorized = { clearLocalSession() },
@@ -86,7 +88,16 @@ class TimeTableViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun logout() = runAction {
         runCatching { api.logout() }
+        reminderScheduler.cancel()
         clearLocalSession()
+        _state.update { AppState(loading = false, darkMode = it.darkMode) }
+    }
+
+    fun deleteAccount() = runAction {
+        api.deleteAccount()
+        reminderScheduler.cancel()
+        token = null
+        tokenStore.clear()
         _state.update { AppState(loading = false, darkMode = it.darkMode) }
     }
 
@@ -100,7 +111,7 @@ class TimeTableViewModel(application: Application) : AndroidViewModel(applicatio
         refreshAll()
     }
 
-    fun archiveActivity(id: String) = runAction("Activity archived") {
+    fun archiveActivity(id: String) = runAction("Activity deleted. You can restore it below.") {
         api.archiveActivity(id)
         refreshAll()
     }
@@ -179,7 +190,7 @@ class TimeTableViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
-    private suspend fun acceptAuth(result: top.rickykashyap.timetable.data.AuthResult) {
+    private suspend fun acceptAuth(result: top.rickykashyap.hourspeed.data.AuthResult) {
         token = result.accessToken
         tokenStore.save(result.accessToken)
         _state.update { it.copy(user = result.user, error = null) }
@@ -201,6 +212,7 @@ class TimeTableViewModel(application: Application) : AndroidViewModel(applicatio
                 loading = false,
             )
         }
+        reminderScheduler.sync(dashboard.timer)
     }
 
     private suspend fun refreshDashboardAndSessions() = coroutineScope {
@@ -214,6 +226,7 @@ class TimeTableViewModel(application: Application) : AndroidViewModel(applicatio
                 sessions = sessions,
             )
         }
+        reminderScheduler.sync(dashboard.timer)
     }
 
     private fun runAction(
@@ -235,6 +248,7 @@ class TimeTableViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     private fun clearLocalSession() {
+        reminderScheduler.cancel()
         token = null
         tokenStore.clear()
         _state.update {

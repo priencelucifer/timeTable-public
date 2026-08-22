@@ -1,5 +1,10 @@
-package top.rickykashyap.timetable.ui
+package top.rickykashyap.hourspeed.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -60,20 +65,41 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.core.content.ContextCompat
 import kotlinx.coroutines.launch
-import top.rickykashyap.timetable.AppState
-import top.rickykashyap.timetable.AppTab
-import top.rickykashyap.timetable.TimeTableViewModel
-import top.rickykashyap.timetable.auth.GoogleAuthManager
+import top.rickykashyap.hourspeed.AppState
+import top.rickykashyap.hourspeed.AppTab
+import top.rickykashyap.hourspeed.TimeTableViewModel
+import top.rickykashyap.hourspeed.auth.GoogleAuthManager
+import top.rickykashyap.hourspeed.auth.GoogleSignInException
 
 @Composable
 fun TimeTableApp(viewModel: TimeTableViewModel, googleAuthManager: GoogleAuthManager) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val notificationPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) {}
+    LaunchedEffect(state.user?.id, state.dashboard?.timer?.status) {
+        val running = state.user != null && state.dashboard?.timer?.status == "running"
+        val settings = context.getSharedPreferences("settings", 0)
+        if (
+            running &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+                PackageManager.PERMISSION_GRANTED &&
+            !settings.getBoolean("notification_permission_prompted", false)
+        ) {
+            settings.edit().putBoolean("notification_permission_prompted", true).apply()
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
     TimeTableTheme(darkTheme = state.darkMode) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             when {
@@ -120,7 +146,7 @@ private fun AuthScreen(
         }
         Spacer(Modifier.height(20.dp))
         Text(
-            text = "TimeTable",
+            text = "HourSpeed",
             modifier = Modifier.fillMaxWidth(),
             textAlign = TextAlign.Center,
             style = MaterialTheme.typography.headlineLarge,
@@ -172,7 +198,7 @@ private fun AuthScreen(
                     leadingIcon = { Icon(Icons.Default.Lock, null) },
                     visualTransformation = PasswordVisualTransformation(),
                     singleLine = true,
-                    supportingText = if (registering) ({ Text("Use at least 8 characters") }) else null,
+                    supportingText = if (registering) ({ Text("Use at least 10 characters") }) else null,
                 )
                 state.error?.let {
                     Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -181,7 +207,7 @@ private fun AuthScreen(
                     onClick = {
                         when {
                             !email.contains('@') -> viewModel.reportError("Enter a valid email address.")
-                            password.length < 8 -> viewModel.reportError("Password must be at least 8 characters.")
+                            password.length < 10 -> viewModel.reportError("Password must be at least 10 characters.")
                             registering && name.isBlank() -> viewModel.reportError("Enter your name.")
                             registering -> viewModel.register(email, password, name)
                             else -> viewModel.login(email, password)
@@ -204,8 +230,10 @@ private fun AuthScreen(
                         scope.launch {
                             try {
                                 viewModel.google(googleAuthManager.signIn())
+                            } catch (error: GoogleSignInException) {
+                                viewModel.reportError(error.userMessage)
                             } catch (_: Exception) {
-                                viewModel.reportError("Google sign-in was not completed. Please try again.")
+                                viewModel.reportError("Google sign-in failed. Please try again.")
                             } finally {
                                 googleBusy = false
                             }

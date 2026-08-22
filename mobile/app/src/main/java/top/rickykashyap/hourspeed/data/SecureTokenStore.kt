@@ -1,4 +1,4 @@
-package top.rickykashyap.timetable.data
+package top.rickykashyap.hourspeed.data
 
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
@@ -61,7 +61,7 @@ class SecureTokenStore(context: Context) {
     }
 
     private companion object {
-        const val KEY_ALIAS = "timetable_access_token_key"
+        const val KEY_ALIAS = "hourspeed_access_token_key"
         const val CIPHERTEXT = "token_ciphertext"
         const val IV = "token_iv"
         const val TRANSFORMATION = "AES/GCM/NoPadding"
