@@ -1,0 +1,3 @@
+Google sign-in now opens Google Play services' dedicated account picker instead of the device flow that was being cancelled on some phones.
+
+Sign-in failures now show the Google status code when further device-specific help is needed.
